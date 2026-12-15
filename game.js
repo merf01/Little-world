@@ -3,18 +3,34 @@ const folder = "./assets/animals/";
 const animals = await (await fetch(folder + "manifest.json")).json();
 const names = ["Корова", "Лошадь", "Овечка", "Собака", "Кошка", "Кролик"];
 animals.forEach((item, i) => (item.name = names[i]));
-const shapes = ["Круг", "Квадрат", "Треугольник", "Овал", "Прямоугольник"].map(
-  (name, i) => ({ name, id: "shape" + i }),
-);
-const colors = ["Красный", "Синий", "Жёлтый", "Зелёный"].map((name, i) => ({
-  name,
-  id: "ball" + i,
-}));
+const kit = "./assets/sorters/";
+const { shapeLevels, colorLevels } = await (
+  await fetch(kit + "manifest.json")
+).json();
+const labels = {
+  circle: "Круг",
+  square: "Квадрат",
+  triangle: "Треугольник",
+  oval: "Овал",
+  rectangle: "Прямоугольник",
+  star: "Звезда",
+  red: "Красный",
+  yellow: "Жёлтый",
+  blue: "Синий",
+  green: "Зелёный",
+  orange: "Оранжевый",
+  purple: "Фиолетовый",
+};
+function levels(groups, ball) {
+  return groups.map((group) =>
+    group.map((id) => ({ id, name: labels[id], ball })),
+  );
+}
 const titles = ["Животные", "Формы", "Цвета"];
 const sets = [
   [animals.slice(0, 3), animals.slice(3)],
-  [shapes.slice(0, 3), shapes.slice(3)],
-  [colors],
+  levels(shapeLevels, false),
+  levels(colorLevels, true),
 ];
 const icon = (path) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
@@ -34,15 +50,16 @@ function art(item, hole = false) {
     return hole
       ? `<i class="wood recess" style="--mask:url('${folder + item.mask}')"></i>`
       : `<img draggable="false" alt="" src="${folder + item.piece}">`;
-  if (colors.includes(item))
-    return `<i class="${item.id} ${hole ? "bowl" : "ball"}"></i>`;
-  return `<i class="shape ${item.id} ${hole ? "wood recess" : ""}"></i>`;
+  const file = item.ball
+    ? (hole ? "bowl-" : "ball-") + item.id
+    : item.id + (hole ? "-slot" : "");
+  return `<img draggable="false" alt="" src="${kit + file}.png">`;
 }
 
 function menu() {
   drag = selected = null;
   main.innerHTML = `<h1>${sprig}Маленький мир${sprig}</h1>
-    <p>Выбери игру</p><nav>${[[animals[0]], shapes.slice(0, 3), colors]
+    <p>Выбери игру</p><nav>${[[animals[0]], sets[1][0], sets[2][1]]
       .map(
         (items, i) =>
           `<button class="card wood"><span class="picture">${items.map((x) => art(x)).join("")}</span>
@@ -59,15 +76,15 @@ function menu() {
   );
 }
 
-function shuffle(items) {
+function shuffle(items, last = previous) {
   const order = [...items];
   do {
     for (let i = order.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [order[i], order[j]] = [order[j], order[i]];
     }
-  } while (order.length > 1 && order.map((x) => x.id).join() === previous);
-  previous = order.map((x) => x.id).join();
+  } while (order.length > 1 && order.map((x) => x.id).join() === last);
+
   return order;
 }
 
@@ -76,6 +93,13 @@ function start(index) {
   drag = selected = null;
   const items = simple ? [animals[level]] : sets[game][level];
   const count = simple ? animals.length : sets[game].length;
+  const slots = game ? shuffle(items, "") : items;
+  const pieces = shuffle(game === 2 ? [...items, ...items] : items);
+  previous = pieces.map((x) => x.id).join();
+  const modes = game
+    ? sets[game].map((_, i) => `Уровень ${i + 1}`)
+    : ["Три фигурки", "Одна фигурка"];
+  const active = game ? level : Number(simple);
   const tile = (
     item,
     hole,
@@ -83,15 +107,13 @@ function start(index) {
     aria-label="${hole ? "Место — " : ""}${item.name}" style="aspect-ratio:${item.width || 1}/${item.height || 1}">${art(item, hole)}</button>`;
   main.innerHTML = `<header><button aria-label="Домой">${house}</button><h2>${titles[game]}</h2>
     <button aria-label="Повторить">${repeat}</button></header>
-    ${game === 0 ? `<div class="mode"><button aria-pressed="${!simple}">Три фигурки</button><button aria-pressed="${simple}">Одна фигурка</button></div>` : ""}
-    <section style="--n:${items.length}">
-      <div class="board wood">${items.map((x) => tile(x, true)).join("")}</div>
-      <div class="tray">${shuffle(items)
-        .map((x) => tile(x, false))
-        .join("")}</div>
+    <div class="mode">${modes.map((name, i) => `<button aria-pressed="${active === i}">${name}</button>`).join("")}</div>
+    <section class="${["animals", "shapes", "colors"][game]}" style="--n:${items.length}" data-count="${items.length}">
+      <div class="board wood">${slots.map((x) => tile(x, true)).join("")}</div>
+      <div class="tray">${pieces.map((x) => tile(x, false)).join("")}</div>
     </section>
     <footer hidden><button>${repeat} Повторить</button>
-    ${count > 1 ? `<button class="next">${simple ? "Дальше" : "Следующий набор"} ${arrow}</button>` : ""}</footer>`;
+    ${count > 1 ? `<button class="next">${simple || game ? "Дальше" : "Следующий набор"} ${arrow}</button>` : ""}</footer>`;
   const [home, replay] = main.querySelectorAll("header button");
   home.onclick = menu;
   replay.onclick = main.querySelector("footer button").onclick = () =>
@@ -101,6 +123,7 @@ function start(index) {
   main.querySelectorAll(".mode button").forEach(
     (btn, i) =>
       (btn.onclick = () => {
+        if (game) return start(i);
         simple = Boolean(i);
         start(0);
       }),
@@ -141,13 +164,12 @@ function start(index) {
       const a = piece.getBoundingClientRect(),
         b = slot.getBoundingClientRect();
       piece.classList.remove("moving");
-      attempt(
-        piece,
-        Math.abs(a.x - b.x) <= b.width * 0.2 &&
-          Math.abs(a.y - b.y) <= b.height * 0.2
-          ? slot
-          : null,
-      );
+      const x = a.x + a.width / 2 - b.x - b.width / 2;
+      const y = a.y + a.height / 2 - b.y - b.height / 2;
+      const fits = game
+        ? Math.hypot(x, y) <= b.width * 0.25
+        : Math.abs(x) <= b.width * 0.2 && Math.abs(y) <= b.height * 0.2;
+      attempt(piece, fits ? slot : null);
     };
     piece.onpointercancel = piece.onlostpointercapture = (e) => {
       if (e.pointerId === drag?.id) cancel();
@@ -182,19 +204,26 @@ function attempt(piece, slot) {
     piece.style.translate = "";
     return;
   }
-  piece.disabled = slot.disabled = true;
-  const from = piece.getBoundingClientRect(),
-    to = slot.getBoundingClientRect();
-  piece.style.visibility = "hidden";
+  piece.disabled = true;
   const placed = piece.firstElementChild;
+  const from = placed.getBoundingClientRect();
+  piece.style.visibility = "hidden";
+  placed.classList.add("placed");
   slot.append(placed);
-  placed.animate(
-    [
-      { translate: from.x - to.x + "px " + (from.y - to.y) + "px" },
-      { translate: "0px 0px" },
-    ],
-    { duration: 180, easing: "ease-out" },
-  );
+  slot.disabled =
+    slot.querySelectorAll(".placed").length === (game === 2 ? 2 : 1);
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const to = placed.getBoundingClientRect();
+    placed.animate(
+      [
+        {
+          transform: `translate(${from.x - to.x}px,${from.y - to.y}px) scale(${from.width / to.width})`,
+        },
+        { transform: "none" },
+      ],
+      { duration: 180, easing: "ease-out" },
+    );
+  }
   if (!main.querySelector(".piece:enabled"))
     main.querySelector("footer").hidden = false;
 }

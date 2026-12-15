@@ -18,7 +18,7 @@ with sync_playwright() as p:
         a, d = [el.bounding_box() for el in (piece, target)]
         for i, t in enumerate(["touchStart", "touchMove", "touchEnd"]):
             x, y = [
-                (a if not i else d)[k] + a[s] * 0.4
+                (a if not i else d)[k] + (a if not i else d)[s] * 0.5 - a[s] * 0.1
                 for k, s in [("x", "width"), ("y", "height")]
             ]
             if touch:
@@ -38,14 +38,35 @@ with sync_playwright() as p:
                 page.mouse.up()
         page.wait_for_timeout(220)
 
-    for w, h in [(390, 844), (844, 390), (1024, 768), (768, 1024)]:
+    for w, h in [
+        (375, 667),
+        (667, 375),
+        (390, 844),
+        (844, 390),
+        (1024, 768),
+        (768, 1024),
+    ]:
+        page.emulate_media(reduced_motion="reduce" if w == 375 else "no-preference")
         page.set_viewport_size(dict(width=w, height=h))
         page.goto("http://localhost:4173/Little-world/")
         L("nav").wait_for()
+        assert L(".card").count() == 3
         for g in range(3):
             L(".card").nth(g).tap()
-            for lv in range(1 if g == 2 else 2):
-                page.wait_for_timeout(150)
+            for lv in range(3 if g else 2):
+                if g:
+                    assert (
+                        L(".mode button").nth(lv).get_attribute("aria-pressed")
+                        == "true"
+                    )
+                    L(".mode button").nth(lv).tap()
+                page.wait_for_timeout(100)
+                count = [[3, 3], [3, 5, 6], [3, 4, 6]][g][lv]
+                assert L(".slot").count() == count
+                assert L(".piece").count() == count * (2 if g == 2 else 1)
+                assert page.evaluate(
+                    """[...document.querySelectorAll('button')].filter(b=>b.offsetWidth).every(b=>b.offsetWidth>=48 && b.offsetHeight>=48)"""
+                ), (w, g, lv)
                 assert page.evaluate(
                     "document.documentElement.scrollWidth<=innerWidth && document.documentElement.scrollHeight<=innerHeight"
                 ), (w, g)
@@ -59,7 +80,11 @@ with sync_playwright() as p:
                     id = el.get_attribute("data-id")
                     target = L(".slot[data-id=" + id + "]")
                     if i == 0:
-                        drag(el, L(".slot:not([data-id=" + id + "])").first)
+                        wrong = L(".slot:not([data-id=" + id + "])").first
+                        el.tap()
+                        wrong.tap()
+                        assert el.is_enabled()
+                        drag(el, wrong)
                         assert el.is_enabled()
                         drag(el, target, cancel=True)
                         assert el.is_enabled()
@@ -71,8 +96,22 @@ with sync_playwright() as p:
                         target.tap()
                     assert el.is_disabled(), (w, g, lv, id, errors)
                 L("footer").wait_for()
-                if lv == 0 and g != 2:
+                assert L(".slot:enabled").count() == 0
+                if g == 2:
+                    page.wait_for_timeout(200)
+                    assert L(".slot").evaluate_all("""slots=>slots.every(s=>{
+                      const [a,b]=Array.from(s.querySelectorAll('.placed'),e=>e.getBoundingClientRect());
+                      return a.x+a.width-0.1<=b.x
+                    })""")
+                if lv < (2 if g else 1):
                     L(".next").tap()
+            if g:
+                L("footer button").first.tap()
+                assert L(".piece:enabled").count() == count * (2 if g == 2 else 1)
+                L(".mode button").first.tap()
+                assert L(".slot").count() == 3
+                L(".mode button").last.tap()
+                assert L(".slot").count() == 6
             if g == 0:
                 L(".mode button").last.tap()
                 L(".piece").tap()
@@ -81,12 +120,13 @@ with sync_playwright() as p:
                 assert L(".piece").get_attribute("data-id") == "horse"
             L("header button").first.tap()
             L("nav").wait_for()
+        assert L(".card").count() == 3
         assert not L("audio,video").count()
         assert (
             page.evaluate(
                 """new Set(performance.getEntriesByType('resource').filter(r=>r.name.endsWith('.png')).map(r=>r.name)).size"""
             )
-            == 12
+            == 36
         )
         print(w, errors, flush=True)
     assert not errors
