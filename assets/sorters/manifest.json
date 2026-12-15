@@ -1,0 +1,65 @@
+{
+  "shapes": [
+    "circle",
+    "square",
+    "triangle",
+    "oval",
+    "rectangle",
+    "star"
+  ],
+  "colors": {
+    "red": "#B94D40",
+    "yellow": "#D9AD39",
+    "blue": "#507DA8",
+    "green": "#56854D",
+    "orange": "#CF8542",
+    "purple": "#89659C"
+  },
+  "shapeLevels": [
+    [
+      "circle",
+      "square",
+      "triangle"
+    ],
+    [
+      "circle",
+      "square",
+      "triangle",
+      "oval",
+      "rectangle"
+    ],
+    [
+      "circle",
+      "square",
+      "triangle",
+      "oval",
+      "rectangle",
+      "star"
+    ]
+  ],
+  "colorLevels": [
+    [
+      "red",
+      "yellow",
+      "blue"
+    ],
+    [
+      "red",
+      "yellow",
+      "blue",
+      "green"
+    ],
+    [
+      "red",
+      "yellow",
+      "blue",
+      "green",
+      "orange",
+      "purple"
+    ]
+  ],
+  "assetSize": [
+    256,
+    256
+  ]
+}
