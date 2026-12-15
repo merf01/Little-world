@@ -1,0 +1,44 @@
+[
+  {
+    "id": "cow",
+    "piece": "cow.png",
+    "mask": "cow-mask.png",
+    "width": 744,
+    "height": 545
+  },
+  {
+    "id": "horse",
+    "piece": "horse.png",
+    "mask": "horse-mask.png",
+    "width": 744,
+    "height": 637
+  },
+  {
+    "id": "sheep",
+    "piece": "sheep.png",
+    "mask": "sheep-mask.png",
+    "width": 744,
+    "height": 596
+  },
+  {
+    "id": "dog",
+    "piece": "dog.png",
+    "mask": "dog-mask.png",
+    "width": 744,
+    "height": 558
+  },
+  {
+    "id": "cat",
+    "piece": "cat.png",
+    "mask": "cat-mask.png",
+    "width": 744,
+    "height": 519
+  },
+  {
+    "id": "rabbit",
+    "piece": "rabbit.png",
+    "mask": "rabbit-mask.png",
+    "width": 744,
+    "height": 654
+  }
+]
